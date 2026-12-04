@@ -893,10 +893,16 @@ hr {
 
 
 /* Botão Criar App e Notificações */
-.header-actions-group {
+.header-top-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 16px;
+    flex: 1;
+}
+
+header {
+    gap: 12px;
 }
 
 .btn-install-sidebar {
@@ -1082,15 +1088,12 @@ hr {
         font-size: 12px;
     }
 
-    .header-actions-group {
+    .header-top-row {
         width: 100%;
-        flex-wrap: wrap;
-        gap: 8px;
     }
 
-    .header-actions-group .header-right {
-        flex: 1;
-        min-width: 140px;
+    .header-right {
+        width: 100%;
     }
 
     .btn-install-header {
