@@ -526,10 +526,32 @@ function generateContractPDF(houseId) {
     const end = new Date(start);
     end.setMonth(end.getMonth() + 6);
     
+    const fullAddress = house.address
+        ? `${house.address}${house.cep ? ` (CEP: ${house.cep})` : ''}`
+        : '___________________';
+
+    const penaltyPct = (house.penaltyPct !== undefined && house.penaltyPct !== null && !isNaN(house.penaltyPct))
+        ? house.penaltyPct
+        : (PENALTY_FEE * 100);
+    const interestPct = (house.interestPct !== undefined && house.interestPct !== null && !isNaN(house.interestPct))
+        ? house.interestPct
+        : (DAILY_INTEREST * 100);
+
     document.getElementById('contract-tenant-name').textContent = house.tenant || '___________________';
     document.getElementById('contract-tenant-cpf').textContent = house.cpf || '___________________';
+    const phoneEl = document.getElementById('contract-tenant-phone');
+    if (phoneEl) phoneEl.textContent = house.phone || '___________________';
     document.getElementById('contract-house-name').textContent = house.number || '___________________';
-    document.getElementById('contract-house-address').textContent = house.address || '___________________';
+    document.getElementById('contract-house-address').textContent = fullAddress;
+
+    const rentEl = document.getElementById('contract-rent-value');
+    if (rentEl) rentEl.textContent = formatCurrency(parseFloat(house.rentValue || 0));
+    const dueEl = document.getElementById('contract-due-day');
+    if (dueEl) dueEl.textContent = house.dueDay || '__';
+    const penEl = document.getElementById('contract-penalty-pct');
+    if (penEl) penEl.textContent = String(penaltyPct).replace('.', ',');
+    const intEl = document.getElementById('contract-interest-pct');
+    if (intEl) intEl.textContent = String(interestPct).replace('.', ',');
     
     document.getElementById('contract-start-date').textContent = start.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
     document.getElementById('contract-end-date').textContent = end.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });

@@ -597,49 +597,48 @@ on conflict (username) do nothing;</code></pre>
 
     <!-- Template do Contrato em PDF (Oculto) -->
     <div id="contract-pdf-template" style="display: none; position: absolute; left: -9999px;">
-        <div style="width: 800px; padding: 40px; font-family: 'Times New Roman', Times, serif; color: #000; background: #fff; line-height: 1.6;">
-            <h1 style="text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 30px; text-decoration: underline;">CONTRATO PARTICULAR DE LOCAÇÃO RESIDENCIAL</h1>
+        <div style="width: 780px; padding: 32px 40px; font-family: 'Times New Roman', Times, serif; color: #000; background: #fff; line-height: 1.55; font-size: 13.5px;">
+            <h1 style="text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 22px; text-decoration: underline;">CONTRATO PARTICULAR DE LOCAÇÃO RESIDENCIAL</h1>
             
-            <p><strong>LOCADOR:</strong> Henrique Rocha Clavijo, CPF nº 852.216.190-91.</p>
-            <p><strong>LOCATÁRIO:</strong> <span id="contract-tenant-name"></span>, CPF nº <span id="contract-tenant-cpf"></span>.</p>
+            <p style="margin-bottom: 8px;"><strong>LOCADOR:</strong> Henrique Rocha Clavijo, inscrito no CPF sob o nº <strong>852.216.190-91</strong>.</p>
+            <p style="margin-bottom: 12px;"><strong>LOCATÁRIO:</strong> <span id="contract-tenant-name"></span>, inscrito(a) no CPF sob o nº <span id="contract-tenant-cpf"></span>, telefone <span id="contract-tenant-phone"></span>.</p>
             
-            <p>As partes acima identificadas celebram o presente Contrato Particular de Locação Residencial, mediante as cláusulas e condições seguintes:</p>
+            <p style="margin-bottom: 14px;">As partes acima identificadas celebram o presente Contrato Particular de Locação Residencial, mediante as cláusulas e condições seguintes:</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 1 – DO IMÓVEL</h2>
-            <p>O LOCADOR dá em locação ao LOCATÁRIO o imóvel residencial denominado <strong id="contract-house-name"></strong>, situado na <strong id="contract-house-address"></strong>, em Porto Alegre/RS.</p>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 1 – DO IMÓVEL</h2>
+            <p>O LOCADOR dá em locação ao LOCATÁRIO o imóvel residencial denominado <strong id="contract-house-name"></strong>, situado no endereço <strong id="contract-house-address"></strong>.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 2 – DO PRAZO</h2>
-            <p>O prazo da locação será de <strong>06 (seis) meses</strong>, com início em <strong id="contract-start-date"></strong> e término em <strong id="contract-end-date"></strong>, independentemente de aviso prévio.</p>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 2 – DO PRAZO E PERMANÊNCIA MÍNIMA</h2>
+            <p>O prazo de permanência mínima da locação será de <strong>06 (seis) meses</strong>, com início em <strong id="contract-start-date"></strong> e término em <strong id="contract-end-date"></strong>, independentemente de aviso prévio.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 3 – DO VALOR DO ALUGUEL</h2>
-            <p>O valor mensal do aluguel será aquele ajustado entre as partes, devendo ser pago na forma e datas acordadas.</p>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 3 – DO VALOR DO ALUGUEL E MULTA POR ATRASO</h2>
+            <p>O valor mensal do aluguel é de <strong id="contract-rent-value"></strong>, com vencimento todo dia <strong id="contract-due-day"></strong> de cada mês.</p>
+            <p>O não pagamento do aluguel em dia acarretará a cobrança de <strong>multa por atraso de <span id="contract-penalty-pct">2</span>%</strong> sobre o valor do aluguel, acrescida de <strong>juros diários de <span id="contract-interest-pct">0,33</span>% ao dia</strong> até a data da efetiva quitação.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 4 – DAS DESPESAS DE CONSUMO</h2>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 4 – DAS DESPESAS DE CONSUMO</h2>
             <p>O LOCATÁRIO será responsável pelo pagamento integral das despesas de consumo geradas durante a locação, incluindo energia elétrica, água, internet e demais serviços que utilizar.</p>
             <p>Ao término da locação, o LOCATÁRIO deverá apresentar comprovante de quitação da conta de energia elétrica referente ao período de ocupação do imóvel.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 5 – DA RESCISÃO ANTECIPADA</h2>
-            <p>Caso o LOCATÁRIO rescinda o presente contrato antes do término previsto na Cláusula 2, ficará obrigado ao pagamento:</p>
-            <p>a) dos alugueis correspondentes aos meses restantes até o término do contrato; e<br>
-            b) de multa contratual equivalente a 01 (um) aluguel mensal vigente à época da rescisão.</p>
-            <p>O pagamento deverá ser efetuado antes da entrega das chaves.</p>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 5 – DA RESCISÃO ANTECIPADA (PERMANÊNCIA MÍNIMA)</h2>
+            <p>Caso o LOCATÁRIO deseje sair do imóvel ou rescindir o presente contrato antes de completar o prazo mínimo de permanência de <strong>06 (seis) meses</strong> previsto na Cláusula 2, ficará obrigado ao pagamento de <strong>multa contratual referente ao valor do mês vigente somado aos demais meses que faltarem para fechar os 06 (seis) meses</strong> de contrato.</p>
+            <p>O pagamento integral dos valores devidos deverá ser efetuado antes da entrega das chaves.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 6 – DA CONSERVAÇÃO E ENTREGA DO IMÓVEL</h2>
-            <p>O LOCATÁRIO declara receber o imóvel em perfeitas condições de uso e conservação, conforme vistoria realizada.</p>
-            <p>Ao término da locação, o imóvel deverá ser devolvido nas mesmas condições em que foi recebido, ressalvado o desgaste natural decorrente do uso normal.</p>
-            <p>Eventuais danos constatados serão de responsabilidade do LOCATÁRIO, que deverá repará-los ou indenizar o LOCADOR pelos respectivos custos.</p>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 6 – DO HORÁRIO DE SILÊNCIO E RESCISÃO POR REINCIDÊNCIA</h2>
+            <p>Fica expressamente estabelecido o <strong>horário de silêncio obrigatório a partir das 22h00 até as 09h00, de segunda a segunda</strong> (todos os dias da semana, incluindo finais de semana e feriados), sendo vedados ruídos, músicas altas ou quaisquer perturbações ao sossego dos demais moradores e vizinhos.</p>
+            <p>Em caso de descumprimento desta cláusula, será aplicada <strong>multa de R$ 150,00 (cento e cinquenta reais) por cada notificação</strong> emitida pelo LOCADOR.</p>
+            <p>Havendo <strong>reincidência de 03 (três) vezes</strong> (3 notificações por descumprimento do horário de silêncio), o presente contrato poderá ser <strong>rescindido imediatamente pelo LOCADOR</strong>, devendo o imóvel ser <strong>desocupado pelo LOCATÁRIO</strong>.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 7 – DA VISTORIA</h2>
-            <p>A vistoria inicial integra o presente contrato para todos os fins de direito, servindo como referência para a devolução do imóvel.</p>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 7 – DA CONSERVAÇÃO, VISTORIA E ENTREGA DO IMÓVEL</h2>
+            <p>O LOCATÁRIO declara receber o imóvel em perfeitas condições de uso e conservação, conforme vistoria inicial realizada, devendo devolvê-lo nas mesmas condições ao término da locação, ressalvado o desgaste natural decorrente do uso normal. Eventuais danos constatados serão de responsabilidade do LOCATÁRIO.</p>
 
-            <h2 style="font-size: 16px; margin-top: 20px;">CLÁUSULA 8 – DO FORO</h2>
+            <h2 style="font-size: 14.5px; margin-top: 14px; margin-bottom: 6px;">CLÁUSULA 8 – DO FORO</h2>
             <p>Fica eleito o foro da Comarca de Porto Alegre/RS para dirimir quaisquer dúvidas ou controvérsias oriundas deste contrato, renunciando as partes a qualquer outro, por mais privilegiado que seja.</p>
 
-            <p style="margin-top: 20px;">E, por estarem justos e contratados, firmam o presente instrumento em duas vias de igual teor e forma.</p>
+            <p style="margin-top: 18px;">E, por estarem justos e contratados, firmam o presente instrumento em duas vias de igual teor e forma.</p>
 
-            <p style="margin-top: 40px; margin-bottom: 60px;">Porto Alegre/RS, <span id="contract-current-date"></span>.</p>
+            <p style="margin-top: 26px; margin-bottom: 45px;">Porto Alegre/RS, <span id="contract-current-date"></span>.</p>
 
-            <div style="display: flex; justify-content: space-between; margin-top: 60px; text-align: center;">
+            <div style="display: flex; justify-content: space-between; margin-top: 40px; text-align: center; page-break-inside: avoid;">
                 <div style="width: 45%;">
                     <hr style="border-top: 1px solid #000; margin-bottom: 5px;">
                     <p style="margin: 0; font-weight: bold;">HENRIQUE ROCHA CLAVIJO</p>
