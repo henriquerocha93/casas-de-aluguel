@@ -557,32 +557,38 @@ on conflict (username) do nothing;</code></pre>
             </div>
             <div class="modal-body">
                 <div class="share-info">
-                    <p><strong>Para:</strong> <span id="share-tenant-name"></span></p>
-                    <p><strong>Mês:</strong> <span id="share-month-label"></span></p>
+                    <div class="share-info-row">
+                        <span class="share-label">Para:</span>
+                        <strong id="share-tenant-name"></strong>
+                    </div>
+                    <div class="share-info-row">
+                        <span class="share-label">Mês:</span>
+                        <strong id="share-month-label"></strong>
+                    </div>
                 </div>
                 
-                <div class="qr-container" style="text-align: center; margin: 20px 0; background: white; padding: 20px; border-radius: 12px;">
-                    <img id="pix-qrcode" src="" alt="QR Code PIX" style="max-width: 200px; display: inline-block;">
-                    <p style="color: #333; font-size: 12px; margin-top: 10px; font-weight: 600;">Escaneie com o app do Banco</p>
+                <div class="qr-container">
+                    <img id="pix-qrcode" src="" alt="QR Code PIX">
+                    <p>Escaneie com o app do Banco</p>
                 </div>
 
-                <div class="pix-copy-box" style="background: var(--bg-main); padding: 15px; border-radius: 8px; border: 1px dashed var(--border);">
-                    <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 8px;">PIX Copia e Cola:</label>
-                    <div style="display: flex; gap: 10px;">
-                        <input type="text" id="pix-payload-input" readonly style="flex: 1; background: none; border: none; color: var(--text-main); font-size: 11px;">
-                        <button class="btn-icon" id="btn-copy-pix" title="Copiar"><i class='bx bx-copy'></i></button>
+                <div class="pix-copy-box">
+                    <label>PIX Copia e Cola:</label>
+                    <div class="pix-copy-row">
+                        <input type="text" id="pix-payload-input" readonly>
+                        <button class="btn-icon pix-copy-btn" id="btn-copy-pix" title="Copiar PIX"><i class='bx bx-copy'></i></button>
                     </div>
                 </div>
 
-                <div style="margin-top: 25px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
-                    <button id="btn-generate-pdf" class="btn" style="background-color: var(--primary); color: white;">
-                        <i class='bx bx-file-blank'></i> Gerar PDF
+                <div class="share-actions-grid">
+                    <button id="btn-generate-pdf" class="btn share-btn-pdf">
+                        <i class='bx bx-file-blank'></i> <span>Gerar PDF</span>
                     </button>
-                    <button id="btn-generate-pdf-luz" class="btn" style="background-color: #f59e0b; color: white;">
-                        <i class='bx bx-bulb'></i> PDF Luz
+                    <button id="btn-generate-pdf-luz" class="btn share-btn-luz">
+                        <i class='bx bx-bulb'></i> <span>PDF Luz</span>
                     </button>
-                    <button id="btn-whatsapp-confirm" class="btn" style="background-color: #25D366; color: white;">
-                        <i class='bx bxl-whatsapp'></i> WhatsApp
+                    <button id="btn-whatsapp-confirm" class="btn share-btn-whats">
+                        <i class='bx bxl-whatsapp'></i> <span>Enviar no WhatsApp</span>
                     </button>
                 </div>
             </div>

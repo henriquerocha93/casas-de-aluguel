@@ -1192,3 +1192,154 @@ header {
         display: inline;
     }
 }
+
+
+/* Modal Enviar Cobrança (Share) - Desktop e Mobile */
+.share-info {
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.share-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13.5px;
+}
+
+.share-label {
+    color: var(--text-muted);
+}
+
+.qr-container {
+    text-align: center;
+    margin: 16px 0;
+    background: #ffffff;
+    padding: 16px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.qr-container img {
+    max-width: 190px;
+    width: 100%;
+    height: auto;
+    display: inline-block;
+}
+
+.qr-container p {
+    color: #334155;
+    font-size: 12px;
+    margin-top: 8px;
+    font-weight: 600;
+}
+
+.pix-copy-box {
+    background: var(--bg-main);
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+}
+
+.pix-copy-box label {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 6px;
+}
+
+.pix-copy-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#pix-payload-input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: 12px !important;
+    font-family: monospace;
+    outline: none;
+    text-overflow: ellipsis;
+}
+
+.pix-copy-btn {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.share-actions-grid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 10px;
+}
+
+.share-actions-grid .btn {
+    justify-content: center;
+    white-space: nowrap;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    border-radius: 10px;
+    color: #fff;
+}
+
+.share-btn-pdf {
+    background-color: var(--primary);
+}
+
+.share-btn-luz {
+    background-color: #f59e0b;
+}
+
+.share-btn-whats {
+    background-color: #25D366;
+}
+
+@media (max-width: 768px) {
+    .modal-overlay {
+        align-items: center;
+        padding: 14px;
+    }
+
+    .modal {
+        border-radius: 18px;
+        padding: 20px 18px;
+        max-height: 88dvh;
+    }
+
+    .qr-container {
+        margin: 12px 0;
+        padding: 14px;
+    }
+
+    .qr-container img {
+        max-width: 155px;
+    }
+
+    .share-actions-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .share-btn-whats {
+        grid-column: 1 / -1;
+        order: -1;
+        font-size: 14.5px !important;
+        padding: 13px 16px !important;
+    }
+}
