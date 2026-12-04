@@ -32,6 +32,7 @@ const storage = firebase.storage();
 
 let houses = [];
 let systemUsers = [];
+let notes = [];
 
 // ==========================
 // MIGRAÇÃO LOCAL -> NUVEM
@@ -72,6 +73,20 @@ database.ref('hrc_users').on('value', (snapshot) => {
     systemUsers = Object.values(val);
     renderUserTable();
 });
+
+database.ref('hrc_notes').on('value', (snapshot) => {
+    const val = snapshot.val() || {};
+    notes = Object.values(val);
+    if (typeof renderNotesGrid === 'function') renderNotesGrid();
+    if (typeof checkNoteReminders === 'function') checkNoteReminders();
+    if (typeof checkDueTodayNotifications === 'function') checkDueTodayNotifications(false);
+});
+
+function saveNotesToCloud() {
+    let notesObj = {};
+    notes.forEach(n => notesObj[n.id] = n);
+    database.ref('hrc_notes').set(notesObj);
+}
 
 function saveHousesToCloud() {
     let housesObj = {};
@@ -149,9 +164,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Seção padrão
     switchSection('dashboard');
 
-    // Inicializar PWA (Criar App) e Notificações de Vencimento
+    // Inicializar PWA (Criar App), Notificações de Vencimento e Agenda & Notas
     initPWAAndInstallButton();
     initDueNotifications();
+    initNotesAndAgenda();
 });
 
 function logout() {
@@ -270,6 +286,7 @@ function switchSection(section) {
     const luz = document.getElementById('luz-section');
     const internet = document.getElementById('internet-section');
     const contratos = document.getElementById('contratos-section');
+    const notesSec = document.getElementById('notes-section');
     const users = document.getElementById('users-section');
     const headerRight = document.querySelector('.header-right');
 
@@ -282,6 +299,7 @@ function switchSection(section) {
     luz.style.display = 'none';
     if (internet) internet.style.display = 'none';
     if (contratos) contratos.style.display = 'none';
+    if (notesSec) notesSec.style.display = 'none';
     users.style.display = 'none';
     headerRight.style.display = 'none';
     
@@ -317,6 +335,11 @@ function switchSection(section) {
         document.getElementById('menu-contratos-link').parentElement.classList.add('active');
         document.getElementById('page-title').textContent = 'Contratos de Locação';
         renderContractsTable();
+    } else if (section === 'notes') {
+        if (notesSec) notesSec.style.display = 'block';
+        document.getElementById('menu-notes-link').parentElement.classList.add('active');
+        document.getElementById('page-title').textContent = 'Agenda & Notas';
+        renderNotesGrid();
     }
 }
 function renderLuzTable() {
@@ -997,6 +1020,7 @@ function setupEventListeners() {
     document.getElementById('menu-luz-link').addEventListener('click', (e) => { e.preventDefault(); switchSection('luz'); });
     document.getElementById('menu-internet-link').addEventListener('click', (e) => { e.preventDefault(); switchSection('internet'); });
     if(document.getElementById('menu-contratos-link')) document.getElementById('menu-contratos-link').addEventListener('click', (e) => { e.preventDefault(); switchSection('contratos'); });
+    if(document.getElementById('menu-notes-link')) document.getElementById('menu-notes-link').addEventListener('click', (e) => { e.preventDefault(); switchSection('notes'); });
     document.getElementById('menu-users-link').addEventListener('click', (e) => { e.preventDefault(); switchSection('users'); });
     document.getElementById('btn-logout').addEventListener('click', logout);
 
@@ -1997,33 +2021,56 @@ function openDueTodayModal(dueHouses, manualOpen = false) {
     if (!modal || !listEl) return;
 
     updatePushPermissionUI();
+    const todayNotes = typeof getTodayScheduledNotes === 'function' ? getTodayScheduledNotes() : [];
 
-    if (dueHouses.length === 0) {
+    if (dueHouses.length === 0 && todayNotes.length === 0) {
         listEl.innerHTML = `
             <div style="text-align: center; padding: 24px 12px; color: var(--text-muted);">
                 <i class='bx bx-check-double' style="font-size: 40px; color: var(--success); margin-bottom: 8px; display: block;"></i>
-                <p style="color: var(--text-main); font-weight: 600;">Nenhum aluguel pendente vence hoje!</p>
+                <p style="color: var(--text-main); font-weight: 600;">Nenhum aluguel ou lembrete para hoje!</p>
                 <p style="font-size: 13px; margin-top: 4px;">Tudo em dia para a data de hoje (${formatDate(new Date())}).</p>
             </div>
         `;
     } else {
         const currentMonth = getCurrentMonthStr();
-        listEl.innerHTML = dueHouses.map(({ house, invoice }) => `
-            <div class="due-today-item">
-                <div class="due-today-item-info">
-                    <strong>${house.number} — ${house.tenant}</strong>
-                    <small>Vence hoje • ${formatCurrency(invoice.total)}</small>
+        let html = '';
+
+        if (dueHouses.length > 0) {
+            html += dueHouses.map(({ house, invoice }) => `
+                <div class="due-today-item">
+                    <div class="due-today-item-info">
+                        <strong>${house.number} — ${house.tenant}</strong>
+                        <small>Aluguel vence hoje • ${formatCurrency(invoice.total)}</small>
+                    </div>
+                    <div class="due-today-item-actions">
+                        <button type="button" class="btn-icon" style="color: #25D366;" onclick="document.getElementById('modal-due-today').classList.remove('active'); openShareModal('${house.id}', '${currentMonth}');" title="Cobrar no WhatsApp">
+                            <i class='bx bxl-whatsapp'></i>
+                        </button>
+                        <button type="button" class="btn-icon" style="color: var(--success);" onclick="document.getElementById('modal-due-today').classList.remove('active'); openPaymentModal('${house.id}', '${currentMonth}');" title="Registrar Pagamento">
+                            <i class='bx bx-dollar-circle'></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="due-today-item-actions">
-                    <button type="button" class="btn-icon" style="color: #25D366;" onclick="document.getElementById('modal-due-today').classList.remove('active'); openShareModal('${house.id}', '${currentMonth}');" title="Cobrar no WhatsApp">
-                        <i class='bx bxl-whatsapp'></i>
-                    </button>
-                    <button type="button" class="btn-icon" style="color: var(--success);" onclick="document.getElementById('modal-due-today').classList.remove('active'); openPaymentModal('${house.id}', '${currentMonth}');" title="Registrar Pagamento">
-                        <i class='bx bx-dollar-circle'></i>
-                    </button>
+            `).join('');
+        }
+
+        if (todayNotes.length > 0) {
+            html += todayNotes.map(note => `
+                <div class="due-today-item" style="border-left-color: var(--primary);">
+                    <div class="due-today-item-info">
+                        <strong><i class='bx bx-note'></i> ${escapeHtml(note.title || 'Anotação da Agenda')}</strong>
+                        <small style="color: var(--primary);">Agenda hoje às ${note.reminderTime || '--:--'}</small>
+                    </div>
+                    <div class="due-today-item-actions">
+                        <button type="button" class="btn-icon" style="color: var(--primary);" onclick="document.getElementById('modal-due-today').classList.remove('active'); switchSection('notes');" title="Abrir Agenda & Notas">
+                            <i class='bx bx-right-arrow-alt'></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `).join('');
+        }
+
+        listEl.innerHTML = html;
     }
 
     if (manualOpen || dueHouses.length > 0) {
@@ -2033,12 +2080,14 @@ function openDueTodayModal(dueHouses, manualOpen = false) {
 
 function checkDueTodayNotifications(forceAlert = false) {
     const dueHouses = getHousesDueToday();
+    const todayNotes = typeof getTodayScheduledNotes === 'function' ? getTodayScheduledNotes() : [];
+    const totalAlerts = dueHouses.length + todayNotes.length;
     const badge = document.getElementById('notif-badge');
     const bellBtn = document.getElementById('btn-notifications');
 
     if (badge) {
-        if (dueHouses.length > 0) {
-            badge.textContent = dueHouses.length;
+        if (totalAlerts > 0) {
+            badge.textContent = totalAlerts;
             badge.style.display = 'flex';
             if (bellBtn) bellBtn.classList.add('has-alerts');
         } else {
@@ -2058,4 +2107,382 @@ function checkDueTodayNotifications(forceAlert = false) {
         sendSystemPushNotification(dueHouses);
         openDueTodayModal(dueHouses, false);
     }
+}
+
+
+// ==========================
+// AGENDA & NOTAS (POST-ITS COLORIDOS)
+// ==========================
+let currentNotesFilter = 'all';
+
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function initNotesAndAgenda() {
+    const btnNew = document.getElementById('btn-new-note');
+    const closeBtn = document.getElementById('close-modal-note');
+    const formNote = document.getElementById('form-note');
+    const searchInput = document.getElementById('notes-search-input');
+    const chipsContainer = document.getElementById('notes-filter-chips');
+    const colorPicker = document.getElementById('note-color-picker');
+    const clearReminderBtn = document.getElementById('btn-clear-note-reminder');
+    const closeAlarmBtn = document.getElementById('close-modal-note-alarm');
+
+    if (btnNew) {
+        btnNew.addEventListener('click', () => openNoteModal());
+    }
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            document.getElementById('modal-note').classList.remove('active');
+        });
+    }
+    if (closeAlarmBtn) {
+        closeAlarmBtn.addEventListener('click', () => {
+            document.getElementById('modal-note-alarm').classList.remove('active');
+        });
+    }
+    if (formNote) {
+        formNote.addEventListener('submit', handleNoteSubmit);
+    }
+    if (searchInput) {
+        searchInput.addEventListener('input', renderNotesGrid);
+    }
+    if (chipsContainer) {
+        chipsContainer.querySelectorAll('.note-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                chipsContainer.querySelectorAll('.note-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                currentNotesFilter = chip.dataset.filter || 'all';
+                renderNotesGrid();
+            });
+        });
+    }
+    if (colorPicker) {
+        colorPicker.querySelectorAll('.color-swatch').forEach(swatch => {
+            swatch.addEventListener('click', () => {
+                setSelectedNoteColor(swatch.dataset.color);
+            });
+        });
+    }
+    if (clearReminderBtn) {
+        clearReminderBtn.addEventListener('click', () => {
+            document.getElementById('note-reminder-date').value = '';
+            document.getElementById('note-reminder-time').value = '';
+        });
+    }
+
+    // Verifica lembretes da agenda a cada 15 segundos
+    setInterval(checkNoteReminders, 15000);
+}
+
+function setSelectedNoteColor(color) {
+    const validColor = color || 'yellow';
+    document.getElementById('note-color').value = validColor;
+    const picker = document.getElementById('note-color-picker');
+    if (picker) {
+        picker.querySelectorAll('.color-swatch').forEach(sw => {
+            sw.classList.toggle('active', sw.dataset.color === validColor);
+        });
+    }
+}
+
+function openNoteModal(id = null) {
+    const modal = document.getElementById('modal-note');
+    const titleEl = document.getElementById('modal-note-title');
+    document.getElementById('form-note').reset();
+
+    if (id) {
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+        titleEl.innerHTML = `<i class='bx bx-edit' style="color: var(--primary);"></i> Editar Anotação`;
+        document.getElementById('note-id').value = note.id;
+        document.getElementById('note-title').value = note.title || '';
+        document.getElementById('note-content').value = note.content || '';
+        document.getElementById('note-reminder-date').value = note.reminderDate || '';
+        document.getElementById('note-reminder-time').value = note.reminderTime || '';
+        setSelectedNoteColor(note.color || 'yellow');
+    } else {
+        titleEl.innerHTML = `<i class='bx bx-note' style="color: var(--warning);"></i> Nova Anotação`;
+        document.getElementById('note-id').value = '';
+        setSelectedNoteColor('yellow');
+    }
+
+    modal.classList.add('active');
+}
+
+function handleNoteSubmit(e) {
+    e.preventDefault();
+    const id = document.getElementById('note-id').value;
+    const reminderDate = document.getElementById('note-reminder-date').value;
+    let reminderTime = document.getElementById('note-reminder-time').value;
+
+    // Se informou data mas não informou hora, define padrão 09:00
+    if (reminderDate && !reminderTime) {
+        reminderTime = '09:00';
+    }
+
+    const noteData = {
+        title: document.getElementById('note-title').value.trim(),
+        content: document.getElementById('note-content').value.trim(),
+        color: document.getElementById('note-color').value || 'yellow',
+        reminderDate: reminderDate || '',
+        reminderTime: reminderDate ? reminderTime : '',
+        updatedAt: Date.now()
+    };
+
+    if (id) {
+        const idx = notes.findIndex(n => n.id === id);
+        if (idx !== -1) {
+            const old = notes[idx];
+            const scheduleChanged = old.reminderDate !== noteData.reminderDate || old.reminderTime !== noteData.reminderTime;
+            notes[idx] = {
+                ...old,
+                ...noteData,
+                notified: scheduleChanged ? false : Boolean(old.notified)
+            };
+        }
+    } else {
+        notes.push({
+            id: 'note_' + Date.now(),
+            done: false,
+            notified: false,
+            createdAt: Date.now(),
+            ...noteData
+        });
+    }
+
+    document.getElementById('modal-note').classList.remove('active');
+    saveNotesToCloud();
+    renderNotesGrid();
+    checkNoteReminders();
+    checkDueTodayNotifications(false);
+}
+
+function toggleNoteDone(id) {
+    const idx = notes.findIndex(n => n.id === id);
+    if (idx === -1) return;
+    notes[idx].done = !notes[idx].done;
+    saveNotesToCloud();
+    renderNotesGrid();
+    checkDueTodayNotifications(false);
+}
+
+function deleteNote(id) {
+    if (confirm('Deseja excluir esta anotação?')) {
+        notes = notes.filter(n => n.id !== id);
+        saveNotesToCloud();
+        renderNotesGrid();
+        checkDueTodayNotifications(false);
+    }
+}
+
+function getTodayScheduledNotes() {
+    const todayStr = getTodayString();
+    return notes.filter(n => !n.done && n.reminderDate === todayStr);
+}
+
+function formatReminderLabel(dateStr, timeStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-');
+    return `${d}/${m}/${y}${timeStr ? ` às ${timeStr}` : ''}`;
+}
+
+function renderNotesGrid() {
+    const grid = document.getElementById('notes-grid');
+    if (!grid) return;
+
+    const search = (document.getElementById('notes-search-input')?.value || '').toLowerCase().trim();
+    const todayStr = getTodayString();
+    const now = new Date();
+
+    const filtered = notes
+        .filter(n => {
+            if (search) {
+                const hay = `${n.title || ''} ${n.content || ''}`.toLowerCase();
+                if (!hay.includes(search)) return false;
+            }
+            if (currentNotesFilter === 'scheduled') return Boolean(n.reminderDate) && !n.done;
+            if (currentNotesFilter === 'today') return n.reminderDate === todayStr && !n.done;
+            if (currentNotesFilter === 'done') return Boolean(n.done);
+            return true;
+        })
+        .sort((a, b) => {
+            // Não concluídas antes das concluídas
+            if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+            // Com agendamento antes das sem agendamento
+            if (Boolean(a.reminderDate) !== Boolean(b.reminderDate)) return a.reminderDate ? -1 : 1;
+            if (a.reminderDate && b.reminderDate) {
+                const dtA = `${a.reminderDate} ${a.reminderTime || '00:00'}`;
+                const dtB = `${b.reminderDate} ${b.reminderTime || '00:00'}`;
+                return dtA.localeCompare(dtB);
+            }
+            return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 12px;">
+                <i class='bx bx-note' style="font-size: 42px; margin-bottom: 10px; display: block; color: var(--primary);"></i>
+                <p style="font-size: 15px; color: var(--text-main); font-weight: 600;">Nenhuma anotação encontrada</p>
+                <p style="font-size: 13px; margin-top: 4px;">Clique em <strong>"+ Nova Nota"</strong> para criar uma folha colorida ou agendar um lembrete.</p>
+            </div>
+        `;
+        return;
+    }
+
+    grid.innerHTML = filtered.map(note => {
+        const colorClass = `note-${note.color || 'yellow'}`;
+        let scheduleBadge = '';
+        if (note.reminderDate) {
+            const targetDt = new Date(`${note.reminderDate}T${note.reminderTime || '09:00'}:00`);
+            const isOverdue = !note.done && targetDt < now;
+            const isToday = !note.done && note.reminderDate === todayStr && !isOverdue;
+            const statusClass = isOverdue ? 'is-overdue' : (isToday ? 'is-today' : '');
+            scheduleBadge = `
+                <span class="note-schedule-badge ${statusClass}">
+                    <i class='bx bx-alarm'></i> ${formatReminderLabel(note.reminderDate, note.reminderTime)}
+                </span>
+            `;
+        }
+
+        return `
+            <div class="sticky-note ${colorClass} ${note.done ? 'is-done' : ''}">
+                <div>
+                    <div class="sticky-note-header">
+                        <h3 class="sticky-note-title">${escapeHtml(note.title || 'Anotação')}</h3>
+                    </div>
+                    <div class="sticky-note-text">${escapeHtml(note.content)}</div>
+                </div>
+                <div class="sticky-note-footer">
+                    ${scheduleBadge}
+                    <div class="sticky-note-actions">
+                        <button type="button" class="note-action-btn ${note.done ? 'done-active' : ''}" onclick="toggleNoteDone('${note.id}')" title="${note.done ? 'Reabrir' : 'Marcar como concluída'}">
+                            <i class='bx bx-check'></i>
+                        </button>
+                        <button type="button" class="note-action-btn" onclick="openNoteModal('${note.id}')" title="Editar">
+                            <i class='bx bx-edit'></i>
+                        </button>
+                        <button type="button" class="note-action-btn delete-btn" onclick="deleteNote('${note.id}')" title="Excluir">
+                            <i class='bx bx-trash'></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function checkNoteReminders() {
+    if (!Array.isArray(notes) || notes.length === 0) return;
+    const now = new Date();
+    let changed = false;
+    let triggeredNotes = [];
+
+    notes.forEach(note => {
+        if (note.done || note.notified || !note.reminderDate) return;
+        const targetDt = new Date(`${note.reminderDate}T${note.reminderTime || '09:00'}:00`);
+        if (now >= targetDt) {
+            note.notified = true;
+            changed = true;
+            triggeredNotes.push(note);
+        }
+    });
+
+    if (changed) {
+        saveNotesToCloud();
+        renderNotesGrid();
+    }
+
+    if (triggeredNotes.length > 0) {
+        playNotificationSound();
+        triggeredNotes.forEach(note => {
+            sendNotePushNotification(note);
+        });
+        showNoteAlarmModal(triggeredNotes[0]);
+    }
+}
+
+async function sendNotePushNotification(note) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    const title = `Agenda HRC: ${note.title || 'Lembrete'}`;
+    const options = {
+        body: note.content || formatReminderLabel(note.reminderDate, note.reminderTime),
+        icon: '/hrc_logo_new.png',
+        badge: '/hrc_logo_new.png',
+        vibrate: [250, 100, 250, 100, 250],
+        tag: `hrc-note-${note.id}`,
+        renotify: true,
+        requireInteraction: true
+    };
+
+    try {
+        if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            if (reg && reg.showNotification) {
+                await reg.showNotification(title, options);
+                return;
+            }
+        }
+        new Notification(title, options);
+    } catch (err) {
+        try {
+            new Notification(title, options);
+        } catch (e) {}
+    }
+}
+
+function showNoteAlarmModal(note) {
+    const modal = document.getElementById('modal-note-alarm');
+    const body = document.getElementById('note-alarm-body');
+    if (!modal || !body) return;
+
+    body.innerHTML = `
+        <div class="note-alarm-preview note-${note.color || 'yellow'}">
+            <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 5px;">
+                <i class='bx bx-alarm'></i> ${formatReminderLabel(note.reminderDate, note.reminderTime)}
+            </div>
+            <h3 style="margin: 0 0 8px 0; font-size: 17px; color: #0F172A;">${escapeHtml(note.title || 'Lembrete da Agenda')}</h3>
+            <p style="margin: 0; font-size: 14px; white-space: pre-wrap; color: #1E293B;">${escapeHtml(note.content)}</p>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button type="button" class="btn" onclick="snoozeNoteAlarm('${note.id}')" style="background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); justify-content: center;">
+                <i class='bx bx-time-five'></i> Adiar 10 min
+            </button>
+            <button type="button" class="btn" onclick="completeNoteFromAlarm('${note.id}')" style="background: var(--success); color: #fff; justify-content: center;">
+                <i class='bx bx-check'></i> Concluir
+            </button>
+        </div>
+    `;
+
+    modal.classList.add('active');
+}
+
+function snoozeNoteAlarm(id) {
+    const idx = notes.findIndex(n => n.id === id);
+    if (idx === -1) return;
+    const future = new Date(Date.now() + 10 * 60 * 1000);
+    notes[idx].reminderDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(future.getDate()).padStart(2, '0')}`;
+    notes[idx].reminderTime = `${String(future.getHours()).padStart(2, '0')}:${String(future.getMinutes()).padStart(2, '0')}`;
+    notes[idx].notified = false;
+    saveNotesToCloud();
+    renderNotesGrid();
+    document.getElementById('modal-note-alarm').classList.remove('active');
+}
+
+function completeNoteFromAlarm(id) {
+    const idx = notes.findIndex(n => n.id === id);
+    if (idx !== -1) {
+        notes[idx].done = true;
+        saveNotesToCloud();
+        renderNotesGrid();
+        checkDueTodayNotifications(false);
+    }
+    document.getElementById('modal-note-alarm').classList.remove('active');
 }

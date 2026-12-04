@@ -37,6 +37,7 @@
                 <li><a href="#" id="menu-luz-link"><i class='bx bx-bulb'></i> Luz</a></li>
                 <li><a href="#" id="menu-internet-link"><i class='bx bx-wifi'></i> Internet</a></li>
                 <li><a href="#" id="menu-contratos-link"><i class='bx bx-file'></i> Contratos</a></li>
+                <li><a href="#" id="menu-notes-link"><i class='bx bx-note'></i> Agenda & Notas</a></li>
                 <li><a href="#" id="menu-users-link"><i class='bx bx-group'></i> Usuários</a></li>
             </ul>
             <div class="sidebar-footer" style="padding: 20px; border-top: 1px solid var(--border); margin-top: auto;">
@@ -287,6 +288,36 @@
                             <!-- Populated via JS -->
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+            <!-- Seção de Agenda & Notas (Post-its Coloridos) -->
+            <section class="box-panel" id="notes-section" style="display: none;">
+                <div class="notes-toolbar">
+                    <div class="notes-toolbar-left">
+                        <h2>Mural de Anotações & Agenda</h2>
+                        <p class="notes-subtitle">Crie lembretes com folhas coloridas e avisos com data e hora marcados.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btn-new-note" type="button">
+                        <i class='bx bx-plus'></i> Nova Nota
+                    </button>
+                </div>
+
+                <div class="notes-filters-row">
+                    <div class="search-box notes-search-box">
+                        <i class='bx bx-search'></i>
+                        <input type="text" id="notes-search-input" placeholder="Buscar anotação...">
+                    </div>
+                    <div class="notes-filter-chips" id="notes-filter-chips">
+                        <button type="button" class="note-chip active" data-filter="all">Todas</button>
+                        <button type="button" class="note-chip" data-filter="scheduled">Com Aviso</button>
+                        <button type="button" class="note-chip" data-filter="today">Hoje</button>
+                        <button type="button" class="note-chip" data-filter="done">Concluídas</button>
+                    </div>
+                </div>
+
+                <div id="notes-grid" class="notes-grid">
+                    <!-- Folhas coloridas renderizadas via JS -->
                 </div>
             </section>
 
@@ -813,6 +844,80 @@ on conflict (username) do nothing;</code></pre>
             <button type="button" class="btn btn-primary w-100" id="btn-close-install-info" style="margin-top: 18px; justify-content: center;">
                 Fechar
             </button>
+        </div>
+    </div>
+
+    <!-- Modal Criar / Editar Nota (Post-it + Agenda) -->
+    <div class="modal-overlay" id="modal-note">
+        <div class="modal" style="max-width: 480px;">
+            <div class="modal-header">
+                <h2 id="modal-note-title"><i class='bx bx-note' style="color: var(--warning);"></i> Nova Anotação</h2>
+                <button class="close-btn" id="close-modal-note"><i class='bx bx-x'></i></button>
+            </div>
+            <form id="form-note" class="modal-form">
+                <input type="hidden" id="note-id">
+                <input type="hidden" id="note-color" value="yellow">
+
+                <div class="form-group">
+                    <label>Cor da Folha</label>
+                    <div class="note-color-picker" id="note-color-picker">
+                        <button type="button" class="color-swatch active" data-color="yellow" style="background: #FEF08A;" title="Amarelo"></button>
+                        <button type="button" class="color-swatch" data-color="blue" style="background: #BFDBFE;" title="Azul"></button>
+                        <button type="button" class="color-swatch" data-color="green" style="background: #BBF7D0;" title="Verde"></button>
+                        <button type="button" class="color-swatch" data-color="pink" style="background: #FBCFE8;" title="Rosa"></button>
+                        <button type="button" class="color-swatch" data-color="purple" style="background: #DDD6FE;" title="Roxo"></button>
+                        <button type="button" class="color-swatch" data-color="orange" style="background: #FED7AA;" title="Laranja"></button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Título (opcional)</label>
+                    <input type="text" id="note-title" placeholder="Ex: Ligar para eletricista, Visita Casa 03...">
+                </div>
+
+                <div class="form-group">
+                    <label>Anotação</label>
+                    <textarea id="note-content" rows="4" required placeholder="Escreva sua anotação aqui..." style="width: 100%; padding: 12px; background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); resize: vertical; outline: none;"></textarea>
+                </div>
+
+                <div class="note-reminder-box">
+                    <div class="note-reminder-header">
+                        <label style="margin: 0; display: flex; align-items: center; gap: 6px; color: var(--text-main); font-weight: 600;">
+                            <i class='bx bx-alarm' style="color: var(--primary); font-size: 18px;"></i> Agendar Aviso (Data e Hora)
+                        </label>
+                        <button type="button" id="btn-clear-note-reminder" class="btn-link-clear">Limpar</button>
+                    </div>
+                    <div class="form-group-row" style="margin-top: 10px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Data</label>
+                            <input type="date" id="note-reminder-date">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Hora</label>
+                            <input type="time" id="note-reminder-time">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" style="margin-top: 16px; justify-content: center;">
+                    <i class='bx bx-save'></i> Salvar Anotação
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Alarme de Agenda (Quando chega o dia e hora) -->
+    <div class="modal-overlay" id="modal-note-alarm">
+        <div class="modal" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2 style="display: flex; align-items: center; gap: 8px;">
+                    <i class='bx bxs-alarm-exclamation' style="color: var(--warning);"></i> Lembrete da Agenda
+                </h2>
+                <button class="close-btn" id="close-modal-note-alarm"><i class='bx bx-x'></i></button>
+            </div>
+            <div id="note-alarm-body">
+                <!-- Preenchido via JS -->
+            </div>
         </div>
     </div>
 
