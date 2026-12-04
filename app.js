@@ -252,6 +252,9 @@ function formatDate(dateItem) {
 function renderApp() {
     renderTable();
     updateDashboard();
+    if (typeof renderContractsTable === 'function') {
+        renderContractsTable();
+    }
     if (typeof checkDueTodayNotifications === 'function') {
         checkDueTodayNotifications(false);
     }
@@ -934,6 +937,25 @@ function setupEventListeners() {
     document.getElementById('house-address').addEventListener('change', onAddressChange);
     document.getElementById('house-address').addEventListener('input', onAddressChange);
 
+    // Atualiza a data de início para hoje automaticamente ao alterar o nome do locatário
+    const tenantInput = document.getElementById('tenant-name');
+    if (tenantInput) {
+        tenantInput.addEventListener('input', (e) => {
+            const houseId = document.getElementById('house-id').value;
+            if (!houseId) return;
+            const formEl = document.getElementById('form-house');
+            const origTenant = (formEl.dataset.originalTenant || '').trim().toLowerCase();
+            const origStartDate = formEl.dataset.originalStartDate || '';
+            const currentTenant = e.target.value.trim().toLowerCase();
+
+            if (currentTenant && currentTenant !== origTenant) {
+                document.getElementById('start-date').value = getTodayString();
+            } else if (currentTenant === origTenant && origStartDate) {
+                document.getElementById('start-date').value = origStartDate;
+            }
+        });
+    }
+
     document.getElementById('close-modal-house').addEventListener('click', () => {
         document.getElementById('modal-house').classList.remove('active');
     });
@@ -1071,8 +1093,17 @@ function handleHouseSubmit(e) {
     if (id) {
         // Edit
         const idx = houses.findIndex(h => h.id === id);
+        const previousHouse = houses[idx];
+        const prevTenant = (previousHouse.tenant || '').trim().toLowerCase();
+        const newTenant = (houseData.tenant || '').trim().toLowerCase();
+
+        // Se o nome do locatário mudou, garante atualização da data de início para hoje
+        if (newTenant && newTenant !== prevTenant && houseData.startDate === previousHouse.startDate) {
+            houseData.startDate = getTodayString();
+        }
+
         houseData.id = id;
-        houseData.payments = houses[idx].payments || [];
+        houseData.payments = previousHouse.payments || [];
         houses[idx] = houseData;
     } else {
         // New
@@ -1099,6 +1130,10 @@ function deleteHouse(id) {
 function editHouse(id) {
     const house = houses.find(h => h.id === id);
     if (!house) return;
+
+    const formEl = document.getElementById('form-house');
+    formEl.dataset.originalTenant = house.tenant || '';
+    formEl.dataset.originalStartDate = house.startDate || '';
     
     document.getElementById('house-id').value = house.id;
     document.getElementById('house-number').value = house.number;
