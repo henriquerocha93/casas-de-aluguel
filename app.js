@@ -2179,6 +2179,253 @@ function initNotesAndAgenda() {
 
     // Verifica lembretes da agenda a cada 15 segundos
     setInterval(checkNoteReminders, 15000);
+
+    // Inicializa Canvas com suporte à S Pen / Caneta
+    initPenCanvas();
+}
+
+// ==========================
+// CANVAS S PEN / CANETA (POINTER EVENTS)
+// ==========================
+let penTool = 'pen'; // 'pen' | 'highlighter' | 'eraser'
+let penInk = '#0F172A';
+let penOnlyMode = false;
+let penLastDetectedTime = 0;
+let canvasHasDrawing = false;
+let canvasHistory = [];
+
+function initPenCanvas() {
+    const canvas = document.getElementById('note-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const toolbar = document.getElementById('pen-toolbar');
+    const colorsGroup = document.getElementById('pen-colors-group');
+    const btnPenOnly = document.getElementById('btn-pen-only');
+    const btnUndo = document.getElementById('btn-pen-undo');
+    const btnClear = document.getElementById('btn-pen-clear');
+
+    if (toolbar) {
+        toolbar.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                toolbar.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                penTool = btn.dataset.tool || 'pen';
+            });
+        });
+    }
+
+    if (colorsGroup) {
+        colorsGroup.querySelectorAll('.pen-ink-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                colorsGroup.querySelectorAll('.pen-ink-dot').forEach(d => d.classList.remove('active'));
+                dot.classList.add('active');
+                penInk = dot.dataset.ink || '#0F172A';
+                if (penTool === 'eraser') {
+                    penTool = 'pen';
+                    toolbar?.querySelectorAll('[data-tool]').forEach(b => {
+                        b.classList.toggle('active', b.dataset.tool === 'pen');
+                    });
+                }
+            });
+        });
+    }
+
+    if (btnPenOnly) {
+        btnPenOnly.addEventListener('click', () => {
+            penOnlyMode = !penOnlyMode;
+            btnPenOnly.classList.toggle('active', penOnlyMode);
+        });
+    }
+
+    if (btnUndo) {
+        btnUndo.addEventListener('click', undoPenStroke);
+    }
+
+    if (btnClear) {
+        btnClear.addEventListener('click', () => {
+            saveCanvasSnapshot();
+            clearPenCanvas();
+        });
+    }
+
+    let isDrawing = false;
+    let activePointerId = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (e.clientX - rect.left) * (canvas.width / rect.width),
+            y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+    };
+
+    const getStrokeWidth = (e, tool) => {
+        const hasPressure = e.pointerType === 'pen' && typeof e.pressure === 'number' && e.pressure > 0;
+        const pressure = hasPressure ? e.pressure : 0.5;
+        if (tool === 'eraser') return 18 + pressure * 10;
+        if (tool === 'highlighter') return 14 + pressure * 6;
+        return 1.6 + pressure * 3.8;
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+        // Rejeição de palma: se Só Caneta ativo ou S Pen detectada recentemente, ignora toque com dedo/palma
+        if (e.pointerType === 'pen') {
+            penLastDetectedTime = Date.now();
+        } else if (e.pointerType === 'touch') {
+            if (penOnlyMode || (Date.now() - penLastDetectedTime < 1500)) {
+                return;
+            }
+        }
+
+        e.preventDefault();
+        if (canvas.setPointerCapture) {
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+
+        saveCanvasSnapshot();
+        isDrawing = true;
+        activePointerId = e.pointerId;
+
+        const pt = getCoords(e);
+        lastX = pt.x;
+        lastY = pt.y;
+
+        // Esconde placeholder ao começar a escrever
+        const ph = document.getElementById('canvas-placeholder');
+        if (ph) ph.style.display = 'none';
+        canvasHasDrawing = true;
+
+        // Suporta botão/borracha traseira da S Pen
+        const isHardwareEraser = e.button === 5 || e.buttons === 32;
+        const effectiveTool = isHardwareEraser ? 'eraser' : penTool;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (effectiveTool === 'eraser') {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.strokeStyle = 'rgba(0,0,0,1)';
+        } else if (effectiveTool === 'highlighter') {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = '#FACC15';
+        } else {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = penInk;
+        }
+
+        const w = getStrokeWidth(e, effectiveTool);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, w / 2, 0, Math.PI * 2);
+        ctx.fillStyle = effectiveTool === 'eraser' ? 'rgba(0,0,0,1)' : (effectiveTool === 'highlighter' ? 'rgba(250,204,21,0.35)' : penInk);
+        if (effectiveTool === 'eraser') ctx.globalCompositeOperation = 'destination-out';
+        ctx.fill();
+        ctx.restore();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || e.pointerId !== activePointerId) return;
+        e.preventDefault();
+
+        const isHardwareEraser = e.buttons === 32;
+        const effectiveTool = isHardwareEraser ? 'eraser' : penTool;
+        const events = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : [e];
+        const pts = events.length > 0 ? events : [e];
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (effectiveTool === 'eraser') {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.strokeStyle = 'rgba(0,0,0,1)';
+        } else if (effectiveTool === 'highlighter') {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = '#FACC15';
+        } else {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = penInk;
+        }
+
+        pts.forEach(pe => {
+            const pt = getCoords(pe);
+            ctx.lineWidth = getStrokeWidth(pe, effectiveTool);
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            const midX = (lastX + pt.x) / 2;
+            const midY = (lastY + pt.y) / 2;
+            ctx.quadraticCurveTo(lastX, lastY, midX, midY);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.stroke();
+            lastX = pt.x;
+            lastY = pt.y;
+        });
+
+        ctx.restore();
+    });
+
+    const stopDrawing = (e) => {
+        if (isDrawing && e.pointerId === activePointerId) {
+            isDrawing = false;
+            activePointerId = null;
+        }
+    };
+    canvas.addEventListener('pointerup', stopDrawing);
+    canvas.addEventListener('pointercancel', stopDrawing);
+}
+
+function saveCanvasSnapshot() {
+    const canvas = document.getElementById('note-canvas');
+    if (!canvas) return;
+    if (canvasHistory.length >= 20) canvasHistory.shift();
+    canvasHistory.push({
+        dataUrl: canvas.toDataURL('image/png'),
+        hasDrawing: canvasHasDrawing
+    });
+}
+
+function undoPenStroke() {
+    const canvas = document.getElementById('note-canvas');
+    if (!canvas || canvasHistory.length === 0) return;
+    const prev = canvasHistory.pop();
+    loadDrawingIntoCanvas(prev.dataUrl, prev.hasDrawing);
+}
+
+function clearPenCanvas() {
+    const canvas = document.getElementById('note-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvasHasDrawing = false;
+    const ph = document.getElementById('canvas-placeholder');
+    if (ph) ph.style.display = 'flex';
+}
+
+function loadDrawingIntoCanvas(dataUrl, hasDrawingFlag = true) {
+    const canvas = document.getElementById('note-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (!dataUrl || !hasDrawingFlag) {
+        canvasHasDrawing = false;
+        const ph = document.getElementById('canvas-placeholder');
+        if (ph) ph.style.display = 'flex';
+        return;
+    }
+
+    const img = new Image();
+    img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvasHasDrawing = true;
+        const ph = document.getElementById('canvas-placeholder');
+        if (ph) ph.style.display = 'none';
+    };
+    img.src = dataUrl;
 }
 
 function setSelectedNoteColor(color) {
@@ -2190,12 +2437,18 @@ function setSelectedNoteColor(color) {
             sw.classList.toggle('active', sw.dataset.color === validColor);
         });
     }
+    const canvasWrap = document.getElementById('note-canvas-wrap');
+    if (canvasWrap) {
+        canvasWrap.className = `note-canvas-wrap note-${validColor}`;
+    }
 }
 
 function openNoteModal(id = null) {
     const modal = document.getElementById('modal-note');
     const titleEl = document.getElementById('modal-note-title');
     document.getElementById('form-note').reset();
+    canvasHistory = [];
+    clearPenCanvas();
 
     if (id) {
         const note = notes.find(n => n.id === id);
@@ -2207,6 +2460,9 @@ function openNoteModal(id = null) {
         document.getElementById('note-reminder-date').value = note.reminderDate || '';
         document.getElementById('note-reminder-time').value = note.reminderTime || '';
         setSelectedNoteColor(note.color || 'yellow');
+        if (note.drawingData) {
+            loadDrawingIntoCanvas(note.drawingData, true);
+        }
     } else {
         titleEl.innerHTML = `<i class='bx bx-note' style="color: var(--warning);"></i> Nova Anotação`;
         document.getElementById('note-id').value = '';
@@ -2219,6 +2475,16 @@ function openNoteModal(id = null) {
 function handleNoteSubmit(e) {
     e.preventDefault();
     const id = document.getElementById('note-id').value;
+    const title = document.getElementById('note-title').value.trim();
+    const content = document.getElementById('note-content').value.trim();
+    const canvas = document.getElementById('note-canvas');
+    const drawingData = (canvas && canvasHasDrawing) ? canvas.toDataURL('image/png') : '';
+
+    if (!content && !drawingData && !title) {
+        alert('Escreva uma anotação com a caneta ou em texto antes de salvar.');
+        return;
+    }
+
     const reminderDate = document.getElementById('note-reminder-date').value;
     let reminderTime = document.getElementById('note-reminder-time').value;
 
@@ -2228,8 +2494,9 @@ function handleNoteSubmit(e) {
     }
 
     const noteData = {
-        title: document.getElementById('note-title').value.trim(),
-        content: document.getElementById('note-content').value.trim(),
+        title,
+        content,
+        drawingData,
         color: document.getElementById('note-color').value || 'yellow',
         reminderDate: reminderDate || '',
         reminderTime: reminderDate ? reminderTime : '',
@@ -2357,7 +2624,8 @@ function renderNotesGrid() {
                     <div class="sticky-note-header">
                         <h3 class="sticky-note-title">${escapeHtml(note.title || 'Anotação')}</h3>
                     </div>
-                    <div class="sticky-note-text">${escapeHtml(note.content)}</div>
+                    ${note.drawingData ? `<img src="${note.drawingData}" alt="Escrita à mão" class="sticky-note-drawing">` : ''}
+                    ${note.content ? `<div class="sticky-note-text">${escapeHtml(note.content)}</div>` : ''}
                 </div>
                 <div class="sticky-note-footer">
                     ${scheduleBadge}
@@ -2449,7 +2717,8 @@ function showNoteAlarmModal(note) {
                 <i class='bx bx-alarm'></i> ${formatReminderLabel(note.reminderDate, note.reminderTime)}
             </div>
             <h3 style="margin: 0 0 8px 0; font-size: 17px; color: #0F172A;">${escapeHtml(note.title || 'Lembrete da Agenda')}</h3>
-            <p style="margin: 0; font-size: 14px; white-space: pre-wrap; color: #1E293B;">${escapeHtml(note.content)}</p>
+            ${note.drawingData ? `<img src="${note.drawingData}" alt="Escrita à mão" class="sticky-note-drawing">` : ''}
+            ${note.content ? `<p style="margin: 0; font-size: 14px; white-space: pre-wrap; color: #1E293B;">${escapeHtml(note.content)}</p>` : ''}
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <button type="button" class="btn" onclick="snoozeNoteAlarm('${note.id}')" style="background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); justify-content: center;">

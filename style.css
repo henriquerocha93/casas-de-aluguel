@@ -1650,3 +1650,141 @@ header {
         height: 38px;
     }
 }
+
+
+/* ==========================
+   ESCRITA COM CANETA (S PEN)
+   ========================== */
+.pen-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+    border-radius: 10px 10px 0 0;
+    padding: 8px 10px;
+}
+
+.pen-tools-group,
+.pen-colors-group,
+.pen-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pen-tool-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pen-tool-btn:hover {
+    color: var(--text-main);
+    border-color: var(--border);
+}
+
+.pen-tool-btn.active {
+    background: var(--primary);
+    color: #fff;
+}
+
+.pen-ink-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+}
+
+.pen-ink-dot.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--primary);
+    transform: scale(1.15);
+}
+
+.pen-action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pen-action-pill.active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.note-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    border-radius: 0 0 12px 12px;
+    border: 1px solid var(--border);
+    border-top: none;
+    overflow: hidden;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 27px,
+        rgba(15, 23, 42, 0.08) 28px
+    );
+}
+
+.note-canvas-wrap.note-yellow { background-color: #FEF08A; }
+.note-canvas-wrap.note-blue   { background-color: #BFDBFE; }
+.note-canvas-wrap.note-green  { background-color: #BBF7D0; }
+.note-canvas-wrap.note-pink   { background-color: #FBCFE8; }
+.note-canvas-wrap.note-purple { background-color: #DDD6FE; }
+.note-canvas-wrap.note-orange { background-color: #FED7AA; }
+
+#note-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.canvas-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-size: 13px;
+    color: rgba(15, 23, 42, 0.42);
+    font-weight: 500;
+}
+
+.sticky-note-drawing {
+    width: 100%;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.22);
+    margin-bottom: 10px;
+    display: block;
+    max-height: 200px;
+    object-fit: contain;
+}
