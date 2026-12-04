@@ -1788,3 +1788,83 @@ header {
     max-height: 200px;
     object-fit: contain;
 }
+
+
+/* Modo Expandido (Tela Cheia) para escrita confortável com S Pen */
+.pen-expand-btn {
+    background: rgba(37, 99, 235, 0.16);
+    border-color: rgba(37, 99, 235, 0.45);
+    color: var(--primary);
+}
+
+.note-pen-editor.is-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: var(--bg-main);
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+}
+
+.note-pen-editor.is-expanded .pen-toolbar {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding: 10px 12px;
+}
+
+.note-pen-editor.is-expanded .pen-expand-btn {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+}
+
+.note-pen-editor.is-expanded .note-canvas-wrap {
+    flex: 1;
+    height: auto;
+    border-radius: 0;
+    border: none;
+}
+
+.sticky-note-drawing {
+    max-height: 260px;
+}
+
+
+.note-mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--bg-main);
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+}
+
+.note-mode-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.note-mode-btn:hover {
+    color: var(--text-main);
+}
+
+.note-mode-btn.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}

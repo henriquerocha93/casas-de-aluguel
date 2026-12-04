@@ -2204,6 +2204,20 @@ function initPenCanvas() {
     const btnPenOnly = document.getElementById('btn-pen-only');
     const btnUndo = document.getElementById('btn-pen-undo');
     const btnClear = document.getElementById('btn-pen-clear');
+    const btnExpand = document.getElementById('btn-expand-canvas');
+    const editorWrap = document.getElementById('note-pen-editor');
+    const btnModeText = document.getElementById('btn-mode-text');
+    const btnModePen = document.getElementById('btn-mode-pen');
+
+    if (btnModeText) btnModeText.addEventListener('click', () => setNoteInputMode('text'));
+    if (btnModePen) btnModePen.addEventListener('click', () => setNoteInputMode('pen'));
+
+    if (btnExpand && editorWrap) {
+        btnExpand.addEventListener('click', () => {
+            const willExpand = !editorWrap.classList.contains('is-expanded');
+            toggleExpandPenCanvas(willExpand);
+        });
+    }
 
     if (toolbar) {
         toolbar.querySelectorAll('[data-tool]').forEach(btn => {
@@ -2377,6 +2391,80 @@ function initPenCanvas() {
     canvas.addEventListener('pointercancel', stopDrawing);
 }
 
+function setNoteInputMode(mode) {
+    const isPen = mode === 'pen';
+    const textGroup = document.getElementById('note-text-group');
+    const penGroup = document.getElementById('note-pen-group');
+    const btnText = document.getElementById('btn-mode-text');
+    const btnPen = document.getElementById('btn-mode-pen');
+
+    if (textGroup) textGroup.style.display = isPen ? 'none' : 'block';
+    if (penGroup) penGroup.style.display = isPen ? 'block' : 'none';
+    if (btnText) btnText.classList.toggle('active', !isPen);
+    if (btnPen) btnPen.classList.toggle('active', isPen);
+
+    if (isPen) {
+        requestAnimationFrame(() => {
+            resizeCanvasKeepingContent();
+        });
+    }
+}
+
+function toggleExpandPenCanvas(expand) {
+    const editorWrap = document.getElementById('note-pen-editor');
+    const btnExpand = document.getElementById('btn-expand-canvas');
+    if (!editorWrap) return;
+
+    editorWrap.classList.toggle('is-expanded', expand);
+    if (btnExpand) {
+        btnExpand.innerHTML = expand
+            ? `<i class='bx bx-exit-fullscreen'></i> <span>Concluir</span>`
+            : `<i class='bx bx-fullscreen'></i> <span>Expandir</span>`;
+    }
+
+    // Aguarda o layout recalcular e ajusta a resolução do canvas preservando o desenho sem distorcer
+    requestAnimationFrame(() => {
+        resizeCanvasKeepingContent();
+    });
+}
+
+function resizeCanvasKeepingContent() {
+    const canvas = document.getElementById('note-canvas');
+    const wrap = document.getElementById('note-canvas-wrap');
+    if (!canvas || !wrap) return;
+
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const newW = Math.round(rect.width * dpr);
+    const newH = Math.round(rect.height * dpr);
+
+    if (canvas.width === newW && canvas.height === newH) return;
+
+    const oldData = canvasHasDrawing ? canvas.toDataURL('image/png') : null;
+    const oldW = canvas.width;
+    const oldH = canvas.height;
+
+    canvas.width = newW;
+    canvas.height = newH;
+
+    if (oldData) {
+        const ctx = canvas.getContext('2d');
+        const img = new Image();
+        img.onload = () => {
+            // Desenha mantendo proporção original sem esticar
+            const scale = Math.min(newW / oldW, newH / oldH);
+            const drawW = oldW * scale;
+            const drawH = oldH * scale;
+            const offsetX = (newW - drawW) / 2;
+            const offsetY = (newH - drawH) / 2;
+            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        };
+        img.src = oldData;
+    }
+}
+
 function saveCanvasSnapshot() {
     const canvas = document.getElementById('note-canvas');
     if (!canvas) return;
@@ -2450,6 +2538,7 @@ function openNoteModal(id = null) {
     canvasHistory = [];
     clearPenCanvas();
 
+    let existingDrawing = '';
     if (id) {
         const note = notes.find(n => n.id === id);
         if (!note) return;
@@ -2460,9 +2549,7 @@ function openNoteModal(id = null) {
         document.getElementById('note-reminder-date').value = note.reminderDate || '';
         document.getElementById('note-reminder-time').value = note.reminderTime || '';
         setSelectedNoteColor(note.color || 'yellow');
-        if (note.drawingData) {
-            loadDrawingIntoCanvas(note.drawingData, true);
-        }
+        existingDrawing = note.drawingData || '';
     } else {
         titleEl.innerHTML = `<i class='bx bx-note' style="color: var(--warning);"></i> Nova Anotação`;
         document.getElementById('note-id').value = '';
@@ -2470,6 +2557,21 @@ function openNoteModal(id = null) {
     }
 
     modal.classList.add('active');
+    const editorWrap = document.getElementById('note-pen-editor');
+    const btnExpand = document.getElementById('btn-expand-canvas');
+    if (editorWrap) editorWrap.classList.remove('is-expanded');
+    if (btnExpand) btnExpand.innerHTML = `<i class='bx bx-fullscreen'></i> <span>Expandir</span>`;
+
+    // Se a nota editada tem escrita à mão e não tem texto, abre direto no modo Caneta; caso contrário, abre no modo Teclado
+    const initialMode = (existingDrawing && !document.getElementById('note-content').value.trim()) ? 'pen' : 'text';
+    setNoteInputMode(initialMode);
+
+    if (existingDrawing) {
+        requestAnimationFrame(() => {
+            resizeCanvasKeepingContent();
+            loadDrawingIntoCanvas(existingDrawing, true);
+        });
+    }
 }
 
 function handleNoteSubmit(e) {

@@ -875,40 +875,54 @@ on conflict (username) do nothing;</code></pre>
                     <input type="text" id="note-title" placeholder="Ex: Ligar para eletricista, Visita Casa 03...">
                 </div>
 
-                <div class="form-group">
+                <div class="note-mode-switch" id="note-mode-switch">
+                    <button type="button" class="note-mode-btn active" data-mode="text" id="btn-mode-text">
+                        <i class='bx bx-keyboard'></i> Teclado (Texto)
+                    </button>
+                    <button type="button" class="note-mode-btn" data-mode="pen" id="btn-mode-pen">
+                        <i class='bx bxs-pen'></i> Caneta (S Pen)
+                    </button>
+                </div>
+
+                <div class="form-group" id="note-text-group">
+                    <label>Anotação</label>
+                    <textarea id="note-content" rows="5" placeholder="Digite sua anotação aqui..." style="width: 100%; padding: 12px; background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); resize: vertical; outline: none;"></textarea>
+                </div>
+
+                <div class="form-group" id="note-pen-group" style="display: none;">
                     <label style="display: flex; justify-content: space-between; align-items: center;">
                         <span>Escrever à Mão (S Pen / Caneta)</span>
                         <small style="color: var(--text-muted); font-weight: 400;">Sensível à pressão</small>
                     </label>
-                    <div class="pen-toolbar" id="pen-toolbar">
-                        <div class="pen-tools-group">
-                            <button type="button" class="pen-tool-btn active" data-tool="pen" title="Caneta"><i class='bx bxs-pen'></i></button>
-                            <button type="button" class="pen-tool-btn" data-tool="highlighter" title="Marca-texto"><i class='bx bx-highlight'></i></button>
-                            <button type="button" class="pen-tool-btn" data-tool="eraser" title="Borracha"><i class='bx bxs-eraser'></i></button>
+                    <div class="note-pen-editor" id="note-pen-editor">
+                        <div class="pen-toolbar" id="pen-toolbar">
+                            <div class="pen-tools-group">
+                                <button type="button" class="pen-tool-btn active" data-tool="pen" title="Caneta"><i class='bx bxs-pen'></i></button>
+                                <button type="button" class="pen-tool-btn" data-tool="highlighter" title="Marca-texto"><i class='bx bx-highlight'></i></button>
+                                <button type="button" class="pen-tool-btn" data-tool="eraser" title="Borracha"><i class='bx bxs-eraser'></i></button>
+                            </div>
+                            <div class="pen-colors-group" id="pen-colors-group">
+                                <button type="button" class="pen-ink-dot active" data-ink="#0F172A" style="background: #0F172A;" title="Preto"></button>
+                                <button type="button" class="pen-ink-dot" data-ink="#1D4ED8" style="background: #1D4ED8;" title="Azul"></button>
+                                <button type="button" class="pen-ink-dot" data-ink="#DC2626" style="background: #DC2626;" title="Vermelho"></button>
+                                <button type="button" class="pen-ink-dot" data-ink="#15803D" style="background: #15803D;" title="Verde"></button>
+                            </div>
+                            <div class="pen-actions-group">
+                                <button type="button" class="pen-action-pill" id="btn-pen-only" title="Rejeição de palma: só a caneta escreve">
+                                    <i class='bx bx-edit-alt'></i> <span>Só Caneta</span>
+                                </button>
+                                <button type="button" class="pen-tool-btn" id="btn-pen-undo" title="Desfazer"><i class='bx bx-undo'></i></button>
+                                <button type="button" class="pen-tool-btn" id="btn-pen-clear" title="Limpar escrita"><i class='bx bx-trash'></i></button>
+                                <button type="button" class="pen-action-pill pen-expand-btn" id="btn-expand-canvas" title="Expandir folha para tela cheia">
+                                    <i class='bx bx-fullscreen'></i> <span>Expandir</span>
+                                </button>
+                            </div>
                         </div>
-                        <div class="pen-colors-group" id="pen-colors-group">
-                            <button type="button" class="pen-ink-dot active" data-ink="#0F172A" style="background: #0F172A;" title="Preto"></button>
-                            <button type="button" class="pen-ink-dot" data-ink="#1D4ED8" style="background: #1D4ED8;" title="Azul"></button>
-                            <button type="button" class="pen-ink-dot" data-ink="#DC2626" style="background: #DC2626;" title="Vermelho"></button>
-                            <button type="button" class="pen-ink-dot" data-ink="#15803D" style="background: #15803D;" title="Verde"></button>
-                        </div>
-                        <div class="pen-actions-group">
-                            <button type="button" class="pen-action-pill" id="btn-pen-only" title="Rejeição de palma: só a caneta escreve">
-                                <i class='bx bx-edit-alt'></i> <span>Só Caneta</span>
-                            </button>
-                            <button type="button" class="pen-tool-btn" id="btn-pen-undo" title="Desfazer"><i class='bx bx-undo'></i></button>
-                            <button type="button" class="pen-tool-btn" id="btn-pen-clear" title="Limpar escrita"><i class='bx bx-trash'></i></button>
+                        <div class="note-canvas-wrap note-yellow" id="note-canvas-wrap">
+                            <canvas id="note-canvas" width="520" height="240"></canvas>
+                            <span class="canvas-placeholder" id="canvas-placeholder">Escreva aqui com sua S Pen ou toque em Expandir...</span>
                         </div>
                     </div>
-                    <div class="note-canvas-wrap note-yellow" id="note-canvas-wrap">
-                        <canvas id="note-canvas" width="520" height="240"></canvas>
-                        <span class="canvas-placeholder" id="canvas-placeholder">Escreva aqui com sua S Pen ou dedo...</span>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>Anotação em Texto (opcional)</label>
-                    <textarea id="note-content" rows="2" placeholder="Ou digite um texto aqui..." style="width: 100%; padding: 10px 12px; background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); resize: vertical; outline: none;"></textarea>
                 </div>
 
                 <div class="note-reminder-box">
