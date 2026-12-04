@@ -1703,9 +1703,7 @@ function initPWAAndInstallButton() {
     };
 
     const btnSidebar = document.getElementById('btn-install-app');
-    const btnHeader = document.getElementById('btn-header-install-app');
     if (btnSidebar) btnSidebar.addEventListener('click', handleInstallClick);
-    if (btnHeader) btnHeader.addEventListener('click', handleInstallClick);
 
     const closeInstall = () => {
         const modal = document.getElementById('modal-install-app');
