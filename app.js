@@ -1992,7 +1992,7 @@ async function sendSystemPushNotification(dueHouses, isTest = false) {
     const options = {
         body,
         icon: '/hrc_logo_new.png',
-        badge: '/hrc_logo_new.png',
+        badge: '/badge_icon.png',
         vibrate: [200, 100, 200, 100, 200],
         tag: isTest ? 'hrc-test-notif' : `hrc-due-${getTodayString()}`,
         renotify: true,
@@ -2411,11 +2411,11 @@ function checkNoteReminders() {
 async function sendNotePushNotification(note) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
-    const title = `Agenda HRC: ${note.title || 'Lembrete'}`;
+    const title = `HRC Imóveis • ${note.title || 'Lembrete da Agenda'}`;
     const options = {
         body: note.content || formatReminderLabel(note.reminderDate, note.reminderTime),
         icon: '/hrc_logo_new.png',
-        badge: '/hrc_logo_new.png',
+        badge: '/badge_icon.png',
         vibrate: [250, 100, 250, 100, 250],
         tag: `hrc-note-${note.id}`,
         renotify: true,

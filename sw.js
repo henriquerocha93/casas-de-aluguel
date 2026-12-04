@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hrc-imoveis-v1';
+const CACHE_NAME = 'hrc-imoveis-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   '/app.js',
   '/login.js',
   '/hrc_logo_new.png',
+  '/badge_icon.png',
   '/manifest.json'
 ];
 
