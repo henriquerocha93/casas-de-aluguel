@@ -2,8 +2,14 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>HRC Imóveis - Login</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0B0F19">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="hrc_logo_new.png">
+    <link rel="icon" type="image/png" href="hrc_logo_new.png">
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,17 +19,18 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <style>
         body {
-            height: 100vh;
+            min-height: 100dvh;
+            padding: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
+            overflow-y: auto;
             background: radial-gradient(circle at center, #1C263A 0%, #0B0F19 100%);
         }
         .login-container {
             width: 100%;
             max-width: 400px;
-            padding: 40px;
+            padding: 32px 24px;
             background: var(--bg-panel);
             border: 1px solid var(--border);
             border-radius: var(--radius);

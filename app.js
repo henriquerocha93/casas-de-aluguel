@@ -148,6 +148,10 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Seção padrão
     switchSection('dashboard');
+
+    // Inicializar PWA (Criar App) e Notificações de Vencimento
+    initPWAAndInstallButton();
+    initDueNotifications();
 });
 
 function logout() {
@@ -248,6 +252,9 @@ function formatDate(dateItem) {
 function renderApp() {
     renderTable();
     updateDashboard();
+    if (typeof checkDueTodayNotifications === 'function') {
+        checkDueTodayNotifications(false);
+    }
 }
 
 function saveData() {
@@ -1656,3 +1663,343 @@ window.deleteUser = function(id) {
         renderUserTable();
     }
 };
+
+
+// ==========================
+// PWA (CRIAR APP) & INSTALAÇÃO
+// ==========================
+let deferredInstallPrompt = null;
+
+function initPWAAndInstallButton() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch((err) => {
+            console.warn('Service Worker não registrado:', err);
+        });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+    });
+
+    const handleInstallClick = async () => {
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone) {
+            showInstallInstructionsModal('installed');
+            return;
+        }
+
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                deferredInstallPrompt = null;
+            }
+            return;
+        }
+
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        showInstallInstructionsModal(isIOS ? 'ios' : 'android');
+    };
+
+    const btnSidebar = document.getElementById('btn-install-app');
+    const btnHeader = document.getElementById('btn-header-install-app');
+    if (btnSidebar) btnSidebar.addEventListener('click', handleInstallClick);
+    if (btnHeader) btnHeader.addEventListener('click', handleInstallClick);
+
+    const closeInstall = () => {
+        const modal = document.getElementById('modal-install-app');
+        if (modal) modal.classList.remove('active');
+    };
+    const btnCloseX = document.getElementById('close-modal-install-app');
+    const btnCloseInfo = document.getElementById('btn-close-install-info');
+    if (btnCloseX) btnCloseX.addEventListener('click', closeInstall);
+    if (btnCloseInfo) btnCloseInfo.addEventListener('click', closeInstall);
+}
+
+function showInstallInstructionsModal(mode) {
+    const modal = document.getElementById('modal-install-app');
+    const container = document.getElementById('install-app-instructions');
+    if (!modal || !container) return;
+
+    if (mode === 'installed') {
+        container.innerHTML = `
+            <div style="text-align: center; padding: 10px 0;">
+                <i class='bx bxs-check-circle' style="font-size: 48px; color: var(--success); margin-bottom: 10px;"></i>
+                <p style="color: var(--text-main); font-weight: 600; margin-bottom: 6px;">O App já está instalado!</p>
+                <p>Você já está usando o <strong>HRC Imóveis</strong> no modo aplicativo.</p>
+            </div>
+        `;
+    } else if (mode === 'ios') {
+        container.innerHTML = `
+            <p style="margin-bottom: 12px; color: var(--text-main);">Para instalar o <strong>HRC Imóveis</strong> como aplicativo no seu iPhone/iPad:</p>
+            <ol style="padding-left: 20px; display: flex; flex-direction: column; gap: 10px;">
+                <li>Toque no ícone de <strong>Compartilhar</strong> <i class='bx bx-share' style="color: var(--primary);"></i> na barra inferior do Safari.</li>
+                <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+                <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
+            </ol>
+        `;
+    } else {
+        container.innerHTML = `
+            <p style="margin-bottom: 12px; color: var(--text-main);">Para instalar o <strong>HRC Imóveis</strong> como aplicativo no seu celular ou computador:</p>
+            <ol style="padding-left: 20px; display: flex; flex-direction: column; gap: 10px;">
+                <li>No celular (Chrome), toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito.</li>
+                <li>Selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</li>
+                <li>No computador (Chrome/Edge), clique no ícone de <strong>Instalar</strong> na barra de endereço.</li>
+            </ol>
+        `;
+    }
+
+    modal.classList.add('active');
+}
+
+// ==========================
+// NOTIFICAÇÕES DE VENCIMENTO (PUSH + SOM + POP-UP)
+// ==========================
+function initDueNotifications() {
+    const bellBtn = document.getElementById('btn-notifications');
+    const closeBtn = document.getElementById('close-modal-due-today');
+    const okBtn = document.getElementById('btn-ok-due-today');
+    const enablePushBtn = document.getElementById('btn-enable-push');
+    const testSoundBtn = document.getElementById('btn-test-notif-sound');
+
+    if (bellBtn) {
+        bellBtn.addEventListener('click', () => {
+            const dueHouses = getHousesDueToday();
+            openDueTodayModal(dueHouses, true);
+        });
+    }
+
+    const closeDueModal = () => {
+        const modal = document.getElementById('modal-due-today');
+        if (modal) modal.classList.remove('active');
+    };
+    if (closeBtn) closeBtn.addEventListener('click', closeDueModal);
+    if (okBtn) okBtn.addEventListener('click', closeDueModal);
+
+    if (enablePushBtn) {
+        enablePushBtn.addEventListener('click', async () => {
+            playNotificationSound();
+            if (!('Notification' in window)) {
+                alert('Seu navegador não suporta notificações do sistema, mas o alerta pop-up e o som continuarão funcionando aqui no app.');
+                return;
+            }
+            try {
+                const permission = await Notification.requestPermission();
+                updatePushPermissionUI();
+                if (permission === 'granted') {
+                    const dueHouses = getHousesDueToday();
+                    if (dueHouses.length > 0) {
+                        sendSystemPushNotification(dueHouses);
+                    } else {
+                        sendSystemPushNotification([], true);
+                    }
+                } else if (permission === 'denied') {
+                    alert('As notificações estão bloqueadas nas configurações do navegador. Libere nas configurações do site para receber alertas Push no celular.');
+                }
+            } catch (err) {
+                console.warn('Erro ao solicitar permissão de notificação:', err);
+            }
+        });
+    }
+
+    if (testSoundBtn) {
+        testSoundBtn.addEventListener('click', () => {
+            playNotificationSound();
+            const dueHouses = getHousesDueToday();
+            if ('Notification' in window && Notification.permission === 'granted') {
+                sendSystemPushNotification(dueHouses, dueHouses.length === 0);
+            }
+        });
+    }
+
+    updatePushPermissionUI();
+
+    // Verifica periodicamente a cada 30 minutos caso o app permaneça aberto
+    setInterval(() => {
+        checkDueTodayNotifications(false);
+    }, 30 * 60 * 1000);
+}
+
+function updatePushPermissionUI() {
+    const textEl = document.getElementById('notif-permission-text');
+    const btnEl = document.getElementById('btn-enable-push');
+    if (!textEl || !btnEl) return;
+
+    if (!('Notification' in window)) {
+        textEl.textContent = 'Alerta Pop-up + Som ativo';
+        btnEl.style.display = 'none';
+        return;
+    }
+
+    if (Notification.permission === 'granted') {
+        textEl.innerHTML = '<i class="bx bxs-check-circle" style="color: var(--success);"></i> Notificações Push ativas';
+        btnEl.style.display = 'none';
+    } else if (Notification.permission === 'denied') {
+        textEl.innerHTML = '<i class="bx bxs-x-circle" style="color: var(--danger);"></i> Push bloqueado no navegador';
+        btnEl.style.display = 'inline-flex';
+        btnEl.innerHTML = '<i class="bx bx-bell"></i> Tentar Ativar';
+    } else {
+        textEl.textContent = 'Ative para receber alerta na barra do celular';
+        btnEl.style.display = 'inline-flex';
+    }
+}
+
+function getHousesDueToday() {
+    if (!Array.isArray(houses) || houses.length === 0) return [];
+    const today = new Date();
+    const todayDay = today.getDate();
+    const currentMonth = getCurrentMonthStr();
+    const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+
+    return houses
+        .map(house => {
+            const invoice = calculateInvoice(house, currentMonth);
+            const effectiveDueDay = Math.min(parseInt(house.dueDay, 10) || 1, lastDayOfMonth);
+            const isDueToday = effectiveDueDay === todayDay && invoice.status !== 'Pago';
+            return isDueToday ? { house, invoice } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => extractHouseNum(a.house.number) - extractHouseNum(b.house.number));
+}
+
+function playNotificationSound() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Sequência de 3 tons suaves e audíveis de alerta
+        const notes = [587.33, 783.99, 1046.50]; // Ré5, Sol5, Dó6
+        notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.36);
+        });
+    } catch (e) {
+        // Ignora bloqueio de autoplay se ainda não houve interação do usuário
+    }
+}
+
+async function sendSystemPushNotification(dueHouses, isTest = false) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    let title = 'HRC Imóveis - Vencimento Hoje!';
+    let body = '';
+
+    if (isTest && dueHouses.length === 0) {
+        title = 'HRC Imóveis - Notificações Ativas';
+        body = 'Você receberá alertas aqui sempre que um aluguel vencer no dia!';
+    } else if (dueHouses.length === 1) {
+        const item = dueHouses[0];
+        body = `${item.house.number} (${item.house.tenant}) vence hoje: ${formatCurrency(item.invoice.total)}`;
+    } else {
+        const names = dueHouses.map(d => `${d.house.number} (${formatCurrency(d.invoice.total)})`).join(', ');
+        body = `${dueHouses.length} aluguéis vencem hoje: ${names}`;
+    }
+
+    const options = {
+        body,
+        icon: '/hrc_logo_new.png',
+        badge: '/hrc_logo_new.png',
+        vibrate: [200, 100, 200, 100, 200],
+        tag: isTest ? 'hrc-test-notif' : `hrc-due-${getTodayString()}`,
+        renotify: true,
+        requireInteraction: true
+    };
+
+    try {
+        if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            if (reg && reg.showNotification) {
+                await reg.showNotification(title, options);
+                return;
+            }
+        }
+        new Notification(title, options);
+    } catch (err) {
+        try {
+            new Notification(title, options);
+        } catch (e) {}
+    }
+}
+
+function openDueTodayModal(dueHouses, manualOpen = false) {
+    const modal = document.getElementById('modal-due-today');
+    const listEl = document.getElementById('due-today-list');
+    if (!modal || !listEl) return;
+
+    updatePushPermissionUI();
+
+    if (dueHouses.length === 0) {
+        listEl.innerHTML = `
+            <div style="text-align: center; padding: 24px 12px; color: var(--text-muted);">
+                <i class='bx bx-check-double' style="font-size: 40px; color: var(--success); margin-bottom: 8px; display: block;"></i>
+                <p style="color: var(--text-main); font-weight: 600;">Nenhum aluguel pendente vence hoje!</p>
+                <p style="font-size: 13px; margin-top: 4px;">Tudo em dia para a data de hoje (${formatDate(new Date())}).</p>
+            </div>
+        `;
+    } else {
+        const currentMonth = getCurrentMonthStr();
+        listEl.innerHTML = dueHouses.map(({ house, invoice }) => `
+            <div class="due-today-item">
+                <div class="due-today-item-info">
+                    <strong>${house.number} — ${house.tenant}</strong>
+                    <small>Vence hoje • ${formatCurrency(invoice.total)}</small>
+                </div>
+                <div class="due-today-item-actions">
+                    <button type="button" class="btn-icon" style="color: #25D366;" onclick="document.getElementById('modal-due-today').classList.remove('active'); openShareModal('${house.id}', '${currentMonth}');" title="Cobrar no WhatsApp">
+                        <i class='bx bxl-whatsapp'></i>
+                    </button>
+                    <button type="button" class="btn-icon" style="color: var(--success);" onclick="document.getElementById('modal-due-today').classList.remove('active'); openPaymentModal('${house.id}', '${currentMonth}');" title="Registrar Pagamento">
+                        <i class='bx bx-dollar-circle'></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    if (manualOpen || dueHouses.length > 0) {
+        modal.classList.add('active');
+    }
+}
+
+function checkDueTodayNotifications(forceAlert = false) {
+    const dueHouses = getHousesDueToday();
+    const badge = document.getElementById('notif-badge');
+    const bellBtn = document.getElementById('btn-notifications');
+
+    if (badge) {
+        if (dueHouses.length > 0) {
+            badge.textContent = dueHouses.length;
+            badge.style.display = 'flex';
+            if (bellBtn) bellBtn.classList.add('has-alerts');
+        } else {
+            badge.style.display = 'none';
+            if (bellBtn) bellBtn.classList.remove('has-alerts');
+        }
+    }
+
+    if (dueHouses.length === 0) return;
+
+    const todayStr = getTodayString();
+    const lastNotified = localStorage.getItem('hrc_notified_due_date');
+
+    if (forceAlert || lastNotified !== todayStr) {
+        localStorage.setItem('hrc_notified_due_date', todayStr);
+        playNotificationSound();
+        sendSystemPushNotification(dueHouses);
+        openDueTodayModal(dueHouses, false);
+    }
+}
