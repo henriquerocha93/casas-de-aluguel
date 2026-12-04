@@ -519,6 +519,21 @@ function renderContractsTable() {
         const end = new Date(start);
         end.setMonth(end.getMonth() + 6);
         const startStr = formatDate(start);
+        const endStr = formatDate(end);
+
+        const today = new Date();
+        today.setHours(12, 0, 0, 0);
+        const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+        let endInfo = '';
+        if (diffDays < 0) {
+            endInfo = `<small style="display:block; color: var(--danger); font-weight: 600;">Vencido há ${Math.abs(diffDays)}d</small>`;
+        } else if (diffDays === 0) {
+            endInfo = `<small style="display:block; color: var(--warning); font-weight: 600;">Vence hoje</small>`;
+        } else if (diffDays <= 30) {
+            endInfo = `<small style="display:block; color: var(--warning); font-weight: 600;">Faltam ${diffDays}d</small>`;
+        } else {
+            endInfo = `<small style="display:block; color: var(--text-muted);">Faltam ${diffDays}d</small>`;
+        }
         
         const hasContract = !!house.contractUrl;
         const statusBadge = hasContract ? `<span class="badge badge-Pago">Anexado</span>` : `<span class="badge badge-Pendente">Pendente</span>`;
@@ -527,6 +542,7 @@ function renderContractsTable() {
             <td><strong>${house.number}</strong></td>
             <td>${house.tenant || 'Não informado'}</td>
             <td>${startStr}</td>
+            <td><strong>${endStr}</strong>${endInfo}</td>
             <td>${statusBadge}</td>
             <td>
                 <div style="display: flex; gap: 8px;">
